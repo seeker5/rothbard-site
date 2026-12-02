@@ -16,7 +16,7 @@
   function dpoly(c, x) { return (3 * c[0] * x + 2 * c[1]) * x + c[2]; }
 
   function loadScene() {
-    if (!scenePromise) scenePromise = fetch(BASE + 'scene.json?v=15').then(function (r) { if (!r.ok) throw 0; return r.json(); })
+    if (!scenePromise) scenePromise = fetch(BASE + 'scene.json?v=16').then(function (r) { if (!r.ok) throw 0; return r.json(); })
       .then(function (S) { SCENE = buildLines(S); return SCENE; });
     return scenePromise;
   }
@@ -142,7 +142,7 @@
   // looked tiny against the pylons; the near chair at the right pylon is ~160px
   // tall and the closer sheave stack is ~240px wide. One uniform size, smoothly
   // upscaled when the on-screen size is larger than the sprite.
-  var KC = 1.35;
+  var KC = 0.77;
   function sprites(m) {
     var v = m.view, SP = SCENE.S.sprite;
     var d = KC * v.s * v.dpr;                       // device px per sprite px (upscale allowed)
