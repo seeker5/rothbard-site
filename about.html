@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>About · Rothbard Capital</title>
 <meta name="description" content="About Rothbard Capital. Early-stage investors backing entrepreneurs who wield foundational technology and knowledge to produce novel value for society.">
 <link rel="canonical" href="https://rothbardcapitalpartners.com/about">
@@ -25,10 +25,28 @@
 {"@context":"https://schema.org","@type":"Organization","name":"Rothbard Capital","url":"https://rothbardcapitalpartners.com/","logo":"https://rothbardcapitalpartners.com/assets/logo.png"}
 </script>
 <style>.seo-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}</style>
-<script src="./support.js"></script>
-<script src="./assets/cover-anim/cover-anim.js?v=14" defer></script>
 <script>
-/* Lineage portraits: preload right away on /lineage, otherwise warm the cache when the browser is idle */
+  document.documentElement.classList.add(/\/(about|portfolio|lineage)(\.html)?\/?$/.test(location.pathname) ? 'rc-inner' : 'rc-cover');
+</script>
+<style>
+  html, body { margin: 0; background: #FFFFFF; }
+  html.rc-cover, html.rc-cover body { background: #1a1a1a; }
+  html.rc-inner, html.rc-inner body { background: #F3F2EE; }
+  html:not(.rc-ready) #dc-root { opacity: 0; }
+  html.rc-ready #dc-root { opacity: 1; transition: opacity .4s ease; }
+  @media (prefers-reduced-motion: reduce) {
+    html.rc-ready #dc-root { transition: none; }
+  }
+</style>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="">
+<link href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;1,6..72,300;1,6..72,400;1,6..72,500&amp;family=Poiret+One&amp;family=Figtree:wght@400;500;600&amp;display=swap" rel="stylesheet">
+<script src="./assets/vendor/react.production.min.js"></script>
+<script src="./assets/vendor/react-dom.production.min.js"></script>
+<script src="./support.js"></script>
+<script>
+/* Lineage portraits: preload right away on /lineage, otherwise warm the cache when the browser is idle.
+   Cover animation and plate are only requested on the cover page. */
 (function () {
   var K = ['menger','wieser','bb','mises','schumpeter','hayek','morgenstern','lachmann','rothbard','kirzner','hoppe','sennholz','herbener','walter'], onLin = /\/lineage(\.html)?\/?$/.test(location.pathname);
   function warm() {
@@ -36,9 +54,71 @@
     K.forEach(function (k) { var i = new Image(); i.decoding = 'async'; i.src = './assets/lineage/' + k + '.webp'; });
   }
   if (onLin) K.forEach(function (k) { var l = document.createElement('link'); l.rel = 'preload'; l.as = 'image'; l.href = './assets/lineage/' + k + '.webp'; document.head.appendChild(l); });
-  var onCover = !/\/(about|portfolio|lineage)(\.html)?\/?$/.test(location.pathname);
-  if (onCover) { var c = document.createElement('link'); c.rel = 'preload'; c.as = 'image'; c.href = matchMedia('(max-width: 700px)').matches ? './assets/cover-alps-tall.jpg' : './assets/cover-alps-wide.jpg'; document.head.appendChild(c); }
+  var onCover = document.documentElement.classList.contains('rc-cover');
+  if (onCover) {
+    var phone = matchMedia('(max-width: 700px)').matches;
+    var c = document.createElement('link'); c.rel = 'preload'; c.as = 'image';
+    c.href = phone ? './assets/cover-anim/cover-alps-plate-tall.jpg' : './assets/cover-anim/cover-alps-plate.jpg';
+    document.head.appendChild(c);
+    var s = document.createElement('script'); s.src = './assets/cover-anim/cover-anim.js?v=15'; s.defer = true; document.head.appendChild(s);
+  }
   if (!onLin) window.addEventListener('load', function () { (window.requestIdleCallback || function (f) { setTimeout(f, 1500); })(warm, { timeout: 4000 }); });
+})();
+</script>
+<script>
+/* Reveal the page once, after React has rendered and fonts (and the cover plate / chairs, if any) are ready. */
+(function () {
+  var done = false;
+  function ready() {
+    if (done) return;
+    done = true;
+    document.documentElement.classList.add('rc-ready');
+  }
+  var fonts = (document.fonts && document.fonts.ready) ? document.fonts.ready : Promise.resolve();
+  function whenRoot() {
+    return new Promise(function (res) {
+      if (document.getElementById('dc-root') && document.getElementById('dc-root').childElementCount) return res();
+      var mo = new MutationObserver(function () {
+        var r = document.getElementById('dc-root');
+        if (r && r.childElementCount) { mo.disconnect(); res(); }
+      });
+      mo.observe(document.documentElement, { childList: true, subtree: true });
+    });
+  }
+  function whenCover() {
+    if (!document.documentElement.classList.contains('rc-cover')) return Promise.resolve();
+    return new Promise(function (res) {
+      function hook(img) {
+        if (img.complete && img.naturalWidth) { res(); return; }
+        img.addEventListener('load', function () { res(); }, { once: true });
+        img.addEventListener('error', function () { res(); }, { once: true });
+      }
+      var img = document.querySelector('.cover-still');
+      if (img) { hook(img); return; }
+      var mo = new MutationObserver(function () {
+        img = document.querySelector('.cover-still');
+        if (img) { mo.disconnect(); hook(img); }
+      });
+      mo.observe(document.documentElement, { childList: true, subtree: true });
+    });
+  }
+  function whenAnim() {
+    if (!document.documentElement.classList.contains('rc-cover')) return Promise.resolve();
+    if (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) return Promise.resolve();
+    return new Promise(function (res) {
+      var t0 = performance.now();
+      (function poll() {
+        var s = window.__rcCoverAnimState && window.__rcCoverAnimState();
+        if (s && s.ready) return res();
+        if (performance.now() - t0 > 1200) return res();
+        requestAnimationFrame(poll);
+      })();
+    });
+  }
+  Promise.all([fonts, whenRoot(), whenCover(), whenAnim()]).then(function () {
+    requestAnimationFrame(function () { requestAnimationFrame(ready); });
+  });
+  setTimeout(ready, 2500);
 })();
 </script>
 </head>
@@ -58,6 +138,29 @@
     * { box-sizing: border-box; }
     a { color: #000000; text-decoration: none; }
     a:hover { color: #000000; }
+    /* Desktop layout (unchanged). Mobile tightens header/footer padding and uses
+       svh + safe-area so 100vh / iOS chrome does not leave extra gaps or shift. */
+    .cover-shell { height: 100vh; min-height: 560px; }
+    .cover-header { padding: 32px 40px; }
+    .cover-nav { padding: 0 clamp(8px, 3vw, 24px) 44px; }
+    .inner-shell { min-height: 100vh; }
+    .inner-pad { padding: 32px 40px 140px; }
+    .inner-nav { padding: 14px clamp(8px, 3vw, 24px) 18px; }
+    .about-section { padding-top: 72px; }
+    .portfolio-section { padding-top: 93px; }
+    @supports (height: 100svh) {
+      .cover-shell { height: 100svh; }
+      .inner-shell { min-height: 100svh; }
+    }
+    @media (max-width: 700px) {
+      .cover-shell { min-height: 0; }
+      .cover-header { padding: calc(14px + env(safe-area-inset-top, 0px)) 20px 10px; }
+      .cover-nav { padding: 0 12px calc(16px + env(safe-area-inset-bottom, 0px)); }
+      .inner-pad { padding: calc(16px + env(safe-area-inset-top, 0px)) 20px 110px; }
+      .inner-nav { padding: 10px 12px calc(12px + env(safe-area-inset-bottom, 0px)); }
+      .about-section { padding-top: 36px; }
+      .portfolio-section { padding-top: 48px; }
+    }
     /* Still cover (2890x1876 canvas; photo is the middle 1926 columns). Up to 16:10 it fills the photo width;
        wider screens keep the 16:10 vertical framing and show the side extensions. Same formula as cover-anim.js.
        Phones (max-width:700px) use the taller 2354-row canvas so the frame can zoom out and still fill the screen. */
@@ -83,11 +186,11 @@
 </helmet>
 
 <sc-if value="{{ isCover }}" hint-placeholder-val="{{ true }}">
-  <div data-screen-label="Cover" style="position:relative; height:100vh; min-height:560px; overflow:hidden; background:#1a1a1a; color:#FFFFFF; display:flex; flex-direction:column;">
-    <div style="position:absolute; inset:0; overflow:hidden; container-type:size;"><picture><source media="(max-width: 700px)" srcset="./assets/cover-alps-tall.jpg"><img class="cover-still" src="{{ coverImg }}" alt=""></picture></div>
+  <div class="cover-shell" data-screen-label="Cover" style="position:relative; overflow:hidden; background:#1a1a1a; color:#FFFFFF; display:flex; flex-direction:column;">
+    <div style="position:absolute; inset:0; overflow:hidden; container-type:size;"><picture><source media="(max-width: 700px)" srcset="./assets/cover-anim/cover-alps-plate-tall.jpg"><img class="cover-still" src="{{ coverImg }}" alt="" width="2890" height="1876" decoding="async" fetchpriority="high"></picture></div>
     <div data-cover-anim="1" style="position:absolute; inset:0; overflow:hidden; pointer-events:none;"></div>
     <div style="position:absolute; inset:0; background:linear-gradient(180deg, rgba(0,0,0,0.4) 0%, rgba(0,0,0,0.05) 30%, rgba(0,0,0,0.1) 65%, rgba(0,0,0,0.5) 100%); pointer-events:none;"></div>
-    <header style="position:relative; display:flex; justify-content:center; padding:32px 40px;">
+    <header class="cover-header" style="position:relative; display:flex; justify-content:center;">
       <div style="display:flex; flex-direction:column; align-items:center; gap:6px; text-align:center;">
         <span style="font-family:'Poiret One',serif; font-weight:400; font-size:clamp(36px, 4vw, 56px); line-height:1; letter-spacing:0.05em; display:block; text-align:center; margin:0;">Rothbard</span>
         <span style="display:block; text-align:center; margin:0; font-family:'Poiret One',serif; font-weight:400; font-size:clamp(11px, 1.05vw, 15px); line-height:1; letter-spacing:0.42em; padding-left:0.42em; text-transform:uppercase;">Capital</span>
@@ -96,7 +199,7 @@
     <main style="position:relative; flex:1; display:flex; align-items:center; justify-content:center; padding:0 24px;">
       <p style="margin:0; max-width:560px; text-align:center; font-family:'Newsreader',serif; font-weight:400; font-size:15px; line-height:1.5; letter-spacing:0.01em; color:#FFFFFF; text-shadow:0 1px 12px rgba(0,0,0,0.45); text-wrap:balance;">{{ verse.t }}<span style="display:block; margin-top:8px; font-size:12px; letter-spacing:0.18em; text-transform:uppercase; padding-left:0.18em;">{{ verse.r }}</span></p>
     </main>
-    <nav style="position:relative; display:flex; flex-wrap:wrap; justify-content:center; gap:12px clamp(14px, 4.5vw, 44px); padding:0 clamp(8px, 3vw, 24px) 44px;">
+    <nav class="cover-nav" style="position:relative; display:flex; flex-wrap:wrap; justify-content:center; gap:12px clamp(14px, 4.5vw, 44px);">
       <sc-for list="{{ navFlat }}" as="n" hint-placeholder-count="3">
         <a href="#" onClick="{{ n.go }}" style="color:#FFFFFF; font-family:'Newsreader',serif; font-size:clamp(10.5px, 2.9vw, 13px); letter-spacing:clamp(1.5px, 0.8vw, 4.2px); text-transform:uppercase; padding:10px 0 10px clamp(1.5px, 0.8vw, 4.2px); border-bottom:1px solid rgba(255,255,255,0.5);" style-hover="color:#FFFFFF; border-bottom:1px solid #FFFFFF;">{{ n.label }}</a>
       </sc-for>
@@ -105,17 +208,17 @@
 </sc-if>
 
 <sc-if value="{{ isInner }}" hint-placeholder-val="{{ false }}">
-  <div data-screen-label="{{ pageLabel }}" style="position:relative; min-height:100vh; background:#F3F2EE; color:#111111;">
+  <div class="inner-shell" data-screen-label="{{ pageLabel }}" style="position:relative; background:#F3F2EE; color:#111111;">
     <sc-if value="{{ isLineage }}" hint-placeholder-val="{{ false }}">
       <dc-import name="Austrian Lineage" on-home="{{ goCover }}" hint-size="100%,calc(100vh - 70px)"></dc-import>
     </sc-if>
-      <nav style="position:fixed; left:0; right:0; bottom:0; z-index:10; background:rgba(243,242,238,0.94); backdrop-filter:blur(6px); border-top:1px solid #D4D4D4; display:flex; flex-wrap:wrap; justify-content:center; gap:8px clamp(14px, 4.5vw, 44px); padding:14px clamp(8px, 3vw, 24px) 18px;">
+      <nav class="inner-nav" style="position:fixed; left:0; right:0; bottom:0; z-index:10; background:rgba(243,242,238,0.94); backdrop-filter:blur(6px); border-top:1px solid #D4D4D4; display:flex; flex-wrap:wrap; justify-content:center; gap:8px clamp(14px, 4.5vw, 44px);">
         <sc-for list="{{ navFlat }}" as="n" hint-placeholder-count="4">
           <a href="#" onClick="{{ n.go }}" style="{{ n.barStyle }}" style-hover="color:#000000;">{{ n.label }}</a>
         </sc-for>
       </nav>
     <sc-if value="{{ notLineage }}" hint-placeholder-val="{{ true }}">
-    <div style="position:relative; z-index:1; max-width:1120px; margin:0 auto; padding:32px 40px 140px;">
+    <div class="inner-pad" style="position:relative; z-index:1; max-width:1120px; margin:0 auto;">
 
       <a href="#" onClick="{{ goCover }}" style="display:flex; flex-direction:column; align-items:center; gap:6px; color:#000000; text-decoration:none; cursor:pointer; text-align:center;">
         <span style="font-family:'Poiret One',serif; font-weight:400; font-size:clamp(36px, 4vw, 56px); line-height:1; letter-spacing:0.05em; display:block; text-align:center; margin:0;">Rothbard</span>
@@ -126,7 +229,7 @@
 
 
       <sc-if value="{{ isAbout }}" hint-placeholder-val="{{ false }}">
-        <section style="padding-top:72px; display:flex; flex-direction:column; gap:56px;">
+        <section class="about-section" style="display:flex; flex-direction:column; gap:56px;">
           <div style="border-top:1px solid #D4D4D4; padding-top:20px;">
             <p style="margin:0; font-family:'Newsreader',serif; font-size:22px; line-height:1.4; color:#111111; text-wrap:pretty;">Rothbard backs early-stage entrepreneurs wielding foundational technology and knowledge to beat uncertainty and produce novel value for society.</p>
           </div>
@@ -149,7 +252,7 @@
       </sc-if>
 
       <sc-if value="{{ isPortfolio }}" hint-placeholder-val="{{ false }}">
-        <section style="padding-top:93px; display:flex; flex-direction:column; gap:40px;">
+        <section class="portfolio-section" style="display:flex; flex-direction:column; gap:40px;">
           <sc-for list="{{ sectors }}" as="s" hint-placeholder-count="3">
             <div>
               <div style="display:flex; align-items:center; gap:16px;">
@@ -224,7 +327,7 @@ class Component extends DCLogic {
     return {
       verse,
       taglineColor: this.props.taglineColor ?? '#F2EBDC',
-      isCover: p === 'cover', isInner: p !== 'cover', coverImg: './assets/cover-alps-wide.jpg',
+      isCover: p === 'cover', isInner: p !== 'cover', coverImg: './assets/cover-anim/cover-alps-plate.jpg',
       aboutPhoto: false, notAbout: p !== 'about',
       ink: false
         ? { mark: '#FFFFFF', body: '#FFFFFF', accent: '#FFFFFF', rule: 'rgba(255,255,255,0.4)', muted: 'rgba(255,255,255,0.8)' }

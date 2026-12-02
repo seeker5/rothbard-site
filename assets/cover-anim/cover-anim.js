@@ -16,7 +16,7 @@
   function dpoly(c, x) { return (3 * c[0] * x + 2 * c[1]) * x + c[2]; }
 
   function loadScene() {
-    if (!scenePromise) scenePromise = fetch(BASE + 'scene.json?v=14').then(function (r) { if (!r.ok) throw 0; return r.json(); })
+    if (!scenePromise) scenePromise = fetch(BASE + 'scene.json?v=15').then(function (r) { if (!r.ok) throw 0; return r.json(); })
       .then(function (S) { SCENE = buildLines(S); return SCENE; });
     return scenePromise;
   }
@@ -25,7 +25,7 @@
     var EX = S.EX || 0, XJ = 1480, XR = 1926, XA = -EX - 78, XB = 1926 + EX + 92;
     var lines = {
       C: { k0: 76 / 93, kb: 0.02623 / 93, kx: 55, kR: 1.60, yR: 410.7, sR: -0.02, dir: -1, start: 970 },
-      B: { k0: 1, kb: 0.02623 / 93, kx: 370, kR: 1.72, yR: 356.1, sR: -0.06, dir: 1, start: 370 }
+      B: { k0: 1, kb: 0.02623 / 93, kx: 370, kR: 1.72, yR: 356.1, sR: -0.06, dir: -1, start: 370 }
     };
     Object.keys(lines).forEach(function (name) {
       var L = lines[name], c = S.cab[name];
@@ -70,7 +70,7 @@
     var HE = (phone && S.HET) ? S.HET : (S.HE || S.H), EX = S.EX || 0, WE = S.WE || S.W;
     var stage = el('div', 'position:absolute;left:0;top:0;transform-origin:0 0;will-change:transform;width:' + WE + 'px;height:' + HE + 'px;');
     var imgs = [];
-    function img(src, css, w, h) { var i = el('img', ABS + (css || ''), { alt: '', src: BASE + src + '?v=14', decoding: 'async' }); if (w) { i.width = w; i.height = h; } imgs.push(i); return i; }
+    function img(src, css, w, h) { var i = el('img', ABS + (css || ''), { alt: '', src: BASE + src + '?v=15', decoding: 'async' }); if (w) { i.width = w; i.height = h; } imgs.push(i); return i; }
     // plate + drifting sky are in extended-canvas coords (photo starts at y=TOPX)
     // phones use the taller canvas so a zoomed-out frame still fills the screen with no empty edges
     stage.appendChild(img(phone ? 'cover-alps-plate-tall.jpg' : 'cover-alps-plate.jpg', '', WE, HE));
@@ -119,13 +119,12 @@
     }
     Promise.all(imgs.map(whenDecoded)).then(function () {
       if (mount !== m) return;
-      m.ready = true; m.sprites = null; frame(m, T); wrap.style.opacity = '1'; start();
+      reveal(m);
     }, function () {
       // still start if the essential plate loaded; otherwise leave the still photo
       if (mount !== m) return;
-      if (imgs[0] && imgs[0].naturalWidth) {
-        m.ready = true; m.sprites = null; frame(m, T); wrap.style.opacity = '1'; start();
-      } else teardown();
+      if (imgs[0] && imgs[0].naturalWidth) reveal(m);
+      else teardown();
     });
     return m;
   }
@@ -139,10 +138,14 @@
 
   // ---- chairs: the original photo-cut sprites, one fixed size (the small far-left chairs, 0.77x),
   //      never upscaled: pre-resampled once per layout to the exact device-pixel size, then drawn 1:1 ----
-  var KC = 0.77;
+  // 1.35x the 102x110 cutout (~138x149 photo px). 0.77x (the far-valley chairs)
+  // looked tiny against the pylons; the near chair at the right pylon is ~160px
+  // tall and the closer sheave stack is ~240px wide. One uniform size, smoothly
+  // upscaled when the on-screen size is larger than the sprite.
+  var KC = 1.35;
   function sprites(m) {
     var v = m.view, SP = SCENE.S.sprite;
-    var d = Math.min(KC * v.s * v.dpr, 1);          // device px per sprite px (<= 1: downscale only)
+    var d = KC * v.s * v.dpr;                       // device px per sprite px (upscale allowed)
     function make(im) {
       var c = document.createElement('canvas');
       c.width = Math.ceil(SP.w * d) + 2; c.height = Math.ceil(SP.h * d) + 2;
@@ -201,6 +204,20 @@
     T += Math.min(0.1, Math.max(0, (now - last) / 1000)) * (mount.speed || 1); last = now;
     frame(mount, T);
     raf = requestAnimationFrame(tick);
+  }
+  function reveal(m) {
+    m.ready = true; m.sprites = null; frame(m, T);
+    // If the page is still waiting to fade in, snap the wrap visible so photo
+    // and chairs appear in one fade. If the page is already up, fade the wrap.
+    if (!document.documentElement.classList.contains('rc-ready')) {
+      m.wrap.style.transition = 'none';
+      m.wrap.style.opacity = '1';
+      void m.wrap.offsetHeight;
+      m.wrap.style.transition = 'opacity .6s ease';
+    } else {
+      m.wrap.style.opacity = '1';
+    }
+    start();
   }
   function start() { if (raf || !mount || !mount.ready || document.hidden) return; last = performance.now(); raf = requestAnimationFrame(tick); }
   function stop() { if (raf) cancelAnimationFrame(raf); raf = 0; }

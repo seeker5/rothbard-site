@@ -17,7 +17,7 @@ a{color:#000000;text-decoration:none;}
 a:hover{color:#555555;}
 </style>
 </helmet>
-<div style="height:{{ m.wrapH }}; min-height:calc(100vh - 70px); overflow:{{ m.wrapOverflow }}; box-sizing:border-box; max-width:1120px; margin:0 auto; padding:{{ m.wrapPad }}; background:#F3F2EE; color:#111111; font-family:'Newsreader', Georgia, serif; display:flex; flex-direction:column; gap:clamp(10px,1.6vh,18px);">
+<div style="height:{{ m.wrapH }}; min-height:{{ m.wrapMin }}; overflow:{{ m.wrapOverflow }}; box-sizing:border-box; max-width:1120px; margin:0 auto; padding:{{ m.wrapPad }}; background:#F3F2EE; color:#111111; font-family:'Newsreader', Georgia, serif; display:flex; flex-direction:column; gap:clamp(10px,1.6vh,18px);">
   <header style="flex-shrink:0; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:14px;">
     <a href="#" onClick="{{ onHome }}" style="display:flex; flex-direction:column; align-items:center; gap:6px; color:#000000; text-decoration:none; cursor:pointer; text-align:center;">
         <span style="font-family:'Poiret One',serif; font-weight:400; font-size:clamp(36px, 4vw, 56px); line-height:1; letter-spacing:0.05em; display:block; text-align:center; margin:0;">Rothbard</span>
@@ -26,7 +26,7 @@ a:hover{color:#555555;}
 
   </header>
 
-  <div style="flex:{{ m.bodyFlex }}; min-height:0; display:flex; gap:clamp(16px,2vw,32px); margin-top:58px; border-top:1px solid #D4D4D4; padding-top:20px;">
+  <div style="flex:{{ m.bodyFlex }}; min-height:0; display:flex; gap:clamp(16px,2vw,32px); margin-top:{{ m.bodyMt }}; border-top:1px solid #D4D4D4; padding-top:20px;">
 
 
     <div data-tree="1" style="flex:1; min-width:0; min-height:0; overflow-y:{{ m.treeOverflow }}; display:flex; flex-direction:column; padding-bottom:{{ m.treePadB }};">
@@ -212,10 +212,10 @@ class Component extends DCLogic {
       popOpen: mobile && open,
       closePop: (e) => { e && e.preventDefault && e.preventDefault(); this.setState({open:false}); },
       m: mobile ? {
-        on:true, wrapH:'auto', wrapOverflow:'visible', bodyFlex:'none', wrapPad: narrow ? '32px 14px 10px' : '32px 40px 10px', introSize: narrow ? '15px' : 'clamp(16px,2vh,19px)', introLH:'1.4', treeOverflow:'hidden', treePadB:'0',
+        on:true, wrapH:'auto', wrapOverflow:'visible', bodyFlex:'none', wrapMin:'0', bodyMt: narrow ? '28px' : '58px', wrapPad: narrow ? 'calc(16px + env(safe-area-inset-top, 0px)) 16px 10px' : '32px 40px 10px', introSize: narrow ? '15px' : 'clamp(16px,2vh,19px)', introLH:'1.4', treeOverflow:'hidden', treePadB:'0',
         rowH:rowH+'px', labelW:'0px', labelSize:'11px', labelPadT:'10px', personW:'20%', connH:connPx+'px', nameGap:'3px', asideDisplay:'none', popJustify: narrow ? 'flex-end' : 'center', popW: narrow ? '100%' : 'min(560px, 92vw)', popBorder: narrow ? '0' : '1px solid #D4D4D4'
       } : {
-        on:false, wrapH:'calc(100vh - 70px)', wrapOverflow:'hidden', bodyFlex:'1', wrapPad:'32px 40px clamp(16px,2.6vh,32px)', introSize:'clamp(17px,2.2vh,21px)', introLH:'1.45', treeOverflow:'auto', treePadB:'30vh',
+        on:false, wrapH:'calc(100vh - 70px)', wrapOverflow:'hidden', bodyFlex:'1', wrapMin:'calc(100svh - 70px)', bodyMt:'58px', wrapPad:'32px 40px clamp(16px,2.6vh,32px)', introSize:'clamp(17px,2.2vh,21px)', introLH:'1.45', treeOverflow:'auto', treePadB:'30vh',
         rowH:'138px', labelW:'0px', labelSize:'15px', labelPadT:'6px', personW:'15%', connH:'16px', nameGap:'3px', asideDisplay:'flex'
       },
       titlesOn: (this.props.showTitles ?? true) && rowH >= 112,
