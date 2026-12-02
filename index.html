@@ -54,6 +54,11 @@
     K.forEach(function (k) { var i = new Image(); i.decoding = 'async'; i.src = './assets/lineage/' + k + '.webp'; });
   }
   if (onLin) K.forEach(function (k) { var l = document.createElement('link'); l.rel = 'preload'; l.as = 'image'; l.href = './assets/lineage/' + k + '.webp'; document.head.appendChild(l); });
+  var onPort = /\/portfolio(\.html)?\/?$/.test(location.pathname);
+  if (onPort) {
+    ['stealth.svg','rainmaker-tile.svg','ardent.jpg','terranova.jpg','noat.jpg','pearl-dots.jpg','synteq.png','edgerun.jpg']
+      .forEach(function (k) { var l = document.createElement('link'); l.rel = 'preload'; l.as = 'image'; l.href = './assets/logos/' + k; document.head.appendChild(l); });
+  }
   var onCover = document.documentElement.classList.contains('rc-cover');
   if (onCover) {
     var phone = matchMedia('(max-width: 700px)').matches;
@@ -115,7 +120,40 @@
       })();
     });
   }
-  Promise.all([fonts, whenRoot(), whenCover(), whenAnim()]).then(function () {
+  function whenImages() {
+    return whenRoot().then(function () {
+      return new Promise(function (res) {
+        function collect() {
+          var root = document.getElementById('dc-root');
+          if (!root) return [];
+          var list = [].slice.call(root.querySelectorAll('img'));
+          [].forEach.call(root.querySelectorAll('*'), function (el) {
+            if (el.shadowRoot) list = list.concat([].slice.call(el.shadowRoot.querySelectorAll('img')));
+          });
+          return list;
+        }
+        function waitFor(imgs) {
+          if (!imgs.length) return res();
+          Promise.all(imgs.map(function (i) {
+            if (i.complete) return Promise.resolve();
+            return new Promise(function (r2) {
+              i.addEventListener('load', r2, { once: true });
+              i.addEventListener('error', r2, { once: true });
+            });
+          })).then(function () { res(); });
+        }
+        var imgs = collect();
+        if (imgs.length) return waitFor(imgs);
+        if (!/\/(portfolio|lineage)(\.html)?\/?$/.test(location.pathname)) return res();
+        var mo = new MutationObserver(function () {
+          imgs = collect();
+          if (imgs.length) { mo.disconnect(); waitFor(imgs); }
+        });
+        mo.observe(document.documentElement, { childList: true, subtree: true });
+      });
+    });
+  }
+  Promise.all([fonts, whenRoot(), whenCover(), whenAnim(), whenImages()]).then(function () {
     requestAnimationFrame(function () { requestAnimationFrame(ready); });
   });
   setTimeout(ready, 2500);
@@ -132,7 +170,6 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="">
   <link href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;1,6..72,300;1,6..72,400;1,6..72,500&amp;family=Poiret+One&amp;family=Figtree:wght@400;500;600&amp;display=swap" rel="stylesheet">
-  <script src="./image-slot.js"></script>
   <style>
     html, body { margin: 0; padding: 0; background: #FFFFFF; }
     * { box-sizing: border-box; }
@@ -262,8 +299,8 @@
               <div style="display:grid; grid-template-columns:repeat(auto-fill, minmax(min(100%, 460px), 1fr)); gap:48px 56px; margin-top:36px;">
                 <sc-for list="{{ s.cos }}" as="c" hint-placeholder-count="4">
                   <div style="display:grid; grid-template-columns:168px minmax(0,1fr); gap:24px; align-items:start;">
-                    <div style="width:168px; height:168px; background:{{ c.tile }}; outline:{{ c.outline }};">
-                      <image-slot id="{{ c.slot }}" src="{{ c.logo }}" shape="rect" fit="cover" placeholder="{{ c.name }} logo" style="width:168px; height:168px;"></image-slot>
+                    <div style="width:168px; height:168px; background:{{ c.tile }}; outline:{{ c.outline }}; overflow:hidden;">
+                      <img src="{{ c.logo }}" alt="{{ c.name }}" width="168" height="168" decoding="async" style="width:168px; height:168px; display:block; object-fit:cover;">
                     </div>
                     <div style="display:flex; flex-direction:column; gap:8px; padding-top:6px;">
                       <a href="{{ c.url }}" target="{{ c.target }}" rel="noopener" style="font-family:'Newsreader',serif; font-size:26px; line-height:1.1; color:#000000;">{{ c.name }}</a>
