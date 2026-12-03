@@ -49,9 +49,14 @@ PAGES = {
     },
 }
 
-def stamp(html: str, meta: dict) -> str:
+def stamp(html: str, meta: dict, name: str = "index.html") -> str:
     title, url, desc = meta["title"], meta["url"], meta["description"]
     h1 = "Rothbard Capital"  # brand heading stays the firm name on every page
+    kind = "rc-cover" if name == "index.html" else "rc-inner"
+    html = re.sub(
+        r'<html([^>]*)>',
+        lambda m: re.sub(r'\sclass="[^"]*"', '', m.group(0)).replace("<html", f'<html class="{kind}"', 1),
+        html, count=1)
     html = re.sub(r"<title>[^<]*</title>", f"<title>{title}</title>", html, count=1)
     html = re.sub(
         r'(<meta name="description" content=")[^"]*(">)',
@@ -83,12 +88,12 @@ def main():
     src = ROOT / "index.html"
     raw = src.read_text()
     # First stamp the homepage itself (in case it was edited by hand)
-    src.write_text(stamp(raw, PAGES["index.html"]))
+    src.write_text(stamp(raw, PAGES["index.html"], "index.html"))
     raw = src.read_text()
     for name, meta in PAGES.items():
         if name == "index.html":
             continue
-        (ROOT / name).write_text(stamp(raw, meta))
+        (ROOT / name).write_text(stamp(raw, meta, name))
         print("wrote", name, "→", meta["title"])
     print("ok")
 

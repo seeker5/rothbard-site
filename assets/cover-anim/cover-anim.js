@@ -16,7 +16,7 @@
   function dpoly(c, x) { return (3 * c[0] * x + 2 * c[1]) * x + c[2]; }
 
   function loadScene() {
-    if (!scenePromise) scenePromise = fetch(BASE + 'scene.json?v=16').then(function (r) { if (!r.ok) throw 0; return r.json(); })
+    if (!scenePromise) scenePromise = fetch(BASE + 'scene.json?v=17').then(function (r) { if (!r.ok) throw 0; return r.json(); })
       .then(function (S) { SCENE = buildLines(S); return SCENE; });
     return scenePromise;
   }
@@ -84,6 +84,7 @@
     var spLt = img('chair-light.png');
     var chairs = [];
     Object.keys(SCENE.lines).forEach(function (name) {
+      if (name === 'B') return; // upper cable: no chairs, so none sit in the center of the sky
       var L = SCENE.lines[name];
       for (var i = 0; i < L.n; i++) chairs.push({ L: L, off: i * SCENE.spacing, ph: (chairs.length * 2.399) % 6.283 });
     });
@@ -189,6 +190,7 @@
       var s = (L.s0 + c.off + 3.0 * t) % L.loop; if (s < 0) s += L.loop;
       c.sx = null; if (s > L.len) continue;                     // parked off-image
       var x = L.xOfS(s); if (x < x0 || x > x1) continue;
+      if (x > 800) continue; // only the left/forest stretch — never the mid-sky / verse
       var y = L.y(x);
       var px = v.dpr * (v.ox + x * v.s) - sp.ax, py = v.dpr * (v.oy + y * v.s) - sp.ay;
       g.drawImage(sp.lv[Math.round(toneAt(L.tone, x) * sp.N)], px, py);

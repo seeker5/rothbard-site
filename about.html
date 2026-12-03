@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en">
+<html class="rc-inner" lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -29,13 +29,17 @@
   document.documentElement.classList.add(/\/(about|portfolio|lineage)(\.html)?\/?$/.test(location.pathname) ? 'rc-inner' : 'rc-cover');
 </script>
 <style>
-  html, body { margin: 0; background: #FFFFFF; }
+  html, body { margin: 0; }
   html.rc-cover, html.rc-cover body { background: #1a1a1a; }
   html.rc-inner, html.rc-inner body { background: #F3F2EE; }
+  html:not(.rc-cover):not(.rc-inner), html:not(.rc-cover):not(.rc-inner) body { background: #F3F2EE; }
   html:not(.rc-ready) #dc-root { opacity: 0; }
   html.rc-ready #dc-root { opacity: 1; transition: opacity .4s ease; }
+  .logo-img { opacity: 0; transition: opacity .35s ease; }
+  .logo-img.is-in { opacity: 1; }
   @media (prefers-reduced-motion: reduce) {
     html.rc-ready #dc-root { transition: none; }
+    .logo-img { opacity: 1; transition: none; }
   }
 </style>
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -49,12 +53,14 @@
    Cover animation and plate are only requested on the cover page. */
 (function () {
   var K = ['menger','wieser','bb','mises','schumpeter','hayek','morgenstern','lachmann','rothbard','kirzner','hoppe','sennholz','herbener','walter'], onLin = /\/lineage(\.html)?\/?$/.test(location.pathname);
+  var onPort = /\/portfolio(\.html)?\/?$/.test(location.pathname);
   function warm() {
     var l = document.createElement('link'); l.rel = 'prefetch'; l.href = './Austrian%20Lineage.dc.html'; document.head.appendChild(l);
     K.forEach(function (k) { var i = new Image(); i.decoding = 'async'; i.src = './assets/lineage/' + k + '.webp'; });
+    if (!onPort) ['stealth.svg','rainmaker-tile.svg','ardent.jpg','terranova.jpg','noat.jpg','pearl-dots.jpg','synteq.png','edgerun.jpg']
+      .forEach(function (k) { var i = new Image(); i.decoding = 'async'; i.src = './assets/logos/' + k; });
   }
   if (onLin) K.forEach(function (k) { var l = document.createElement('link'); l.rel = 'preload'; l.as = 'image'; l.href = './assets/lineage/' + k + '.webp'; document.head.appendChild(l); });
-  var onPort = /\/portfolio(\.html)?\/?$/.test(location.pathname);
   if (onPort) {
     ['stealth.svg','rainmaker-tile.svg','ardent.jpg','terranova.jpg','noat.jpg','pearl-dots.jpg','synteq.png','edgerun.jpg']
       .forEach(function (k) { var l = document.createElement('link'); l.rel = 'preload'; l.as = 'image'; l.href = './assets/logos/' + k; document.head.appendChild(l); });
@@ -65,13 +71,15 @@
     var c = document.createElement('link'); c.rel = 'preload'; c.as = 'image';
     c.href = phone ? './assets/cover-anim/cover-alps-plate-tall.jpg' : './assets/cover-anim/cover-alps-plate.jpg';
     document.head.appendChild(c);
-    var s = document.createElement('script'); s.src = './assets/cover-anim/cover-anim.js?v=16'; s.defer = true; document.head.appendChild(s);
+    var s = document.createElement('script'); s.src = './assets/cover-anim/cover-anim.js?v=17'; s.defer = true; document.head.appendChild(s);
   }
   if (!onLin) window.addEventListener('load', function () { (window.requestIdleCallback || function (f) { setTimeout(f, 1500); })(warm, { timeout: 4000 }); });
 })();
 </script>
 <script>
-/* Reveal the page once, after React has rendered and fonts (and the cover plate / chairs, if any) are ready. */
+/* Reveal text as soon as React has painted and fonts are in (no layout swap).
+   Do not hold the whole page for portfolio logos — those fade into reserved tiles.
+   The cover still waits for its plate (and chairs, briefly) so the photo does not pop. */
 (function () {
   var done = false;
   function ready() {
@@ -79,7 +87,22 @@
     done = true;
     document.documentElement.classList.add('rc-ready');
   }
-  var fonts = (document.fonts && document.fonts.ready) ? document.fonts.ready : Promise.resolve();
+  function armLogo(img) {
+    if (img.__rcArmed) return;
+    if (!img.getAttribute('src') || (img.getAttribute('src') || '').indexOf('{{') !== -1) return;
+    img.__rcArmed = true;
+    function show() { if (img.naturalWidth) img.classList.add('is-in'); }
+    if (img.complete && img.naturalWidth) show();
+    else {
+      img.addEventListener('load', show, { once: true });
+      img.addEventListener('error', function () { img.classList.add('is-in'); }, { once: true });
+    }
+  }
+  function scanLogos() {
+    [].forEach.call(document.querySelectorAll('.logo-img'), armLogo);
+  }
+  new MutationObserver(scanLogos).observe(document.documentElement, { childList: true, subtree: true });
+  scanLogos();
   function whenRoot() {
     return new Promise(function (res) {
       if (document.getElementById('dc-root') && document.getElementById('dc-root').childElementCount) return res();
@@ -120,43 +143,16 @@
       })();
     });
   }
-  function whenImages() {
-    return whenRoot().then(function () {
-      return new Promise(function (res) {
-        function collect() {
-          var root = document.getElementById('dc-root');
-          if (!root) return [];
-          var list = [].slice.call(root.querySelectorAll('img'));
-          [].forEach.call(root.querySelectorAll('*'), function (el) {
-            if (el.shadowRoot) list = list.concat([].slice.call(el.shadowRoot.querySelectorAll('img')));
-          });
-          return list;
-        }
-        function waitFor(imgs) {
-          if (!imgs.length) return res();
-          Promise.all(imgs.map(function (i) {
-            if (i.complete) return Promise.resolve();
-            return new Promise(function (r2) {
-              i.addEventListener('load', r2, { once: true });
-              i.addEventListener('error', r2, { once: true });
-            });
-          })).then(function () { res(); });
-        }
-        var imgs = collect();
-        if (imgs.length) return waitFor(imgs);
-        if (!/\/(portfolio|lineage)(\.html)?\/?$/.test(location.pathname)) return res();
-        var mo = new MutationObserver(function () {
-          imgs = collect();
-          if (imgs.length) { mo.disconnect(); waitFor(imgs); }
-        });
-        mo.observe(document.documentElement, { childList: true, subtree: true });
-      });
-    });
-  }
-  Promise.all([fonts, whenRoot(), whenCover(), whenAnim(), whenImages()]).then(function () {
+  whenRoot().then(function () {
+    var fonts = (document.fonts && document.fonts.ready) ? document.fonts.ready : Promise.resolve();
+    var cover = document.documentElement.classList.contains('rc-cover')
+      ? Promise.all([whenCover(), whenAnim()])
+      : Promise.resolve();
+    return Promise.all([fonts, cover]);
+  }).then(function () {
     requestAnimationFrame(function () { requestAnimationFrame(ready); });
   });
-  setTimeout(ready, 2500);
+  setTimeout(ready, 1800);
 })();
 </script>
 </head>
@@ -299,8 +295,8 @@
               <div style="display:grid; grid-template-columns:repeat(auto-fill, minmax(min(100%, 460px), 1fr)); gap:48px 56px; margin-top:36px;">
                 <sc-for list="{{ s.cos }}" as="c" hint-placeholder-count="4">
                   <div style="display:grid; grid-template-columns:168px minmax(0,1fr); gap:24px; align-items:start;">
-                    <div style="width:168px; height:168px; background:{{ c.tile }}; outline:{{ c.outline }}; overflow:hidden;">
-                      <img src="{{ c.logo }}" alt="{{ c.name }}" width="168" height="168" decoding="async" style="width:168px; height:168px; display:block; object-fit:cover;">
+                    <div class="logo-tile" style="width:168px; height:168px; background:{{ c.tile }}; outline:{{ c.outline }}; overflow:hidden;">
+                      <img class="logo-img" src="{{ c.logo }}" alt="{{ c.name }}" width="168" height="168" decoding="async" style="width:168px; height:168px; display:block; object-fit:cover;">
                     </div>
                     <div style="display:flex; flex-direction:column; gap:8px; padding-top:6px;">
                       <a href="{{ c.url }}" target="{{ c.target }}" rel="noopener" style="font-family:'Newsreader',serif; font-size:26px; line-height:1.1; color:#000000;">{{ c.name }}</a>
