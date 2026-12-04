@@ -91,7 +91,7 @@
     var cv = el('canvas', 'position:absolute;left:0;top:0;width:100%;height:100%;pointer-events:none;');
     var wrap = el('div', 'position:absolute;inset:0;overflow:hidden;opacity:0;transition:opacity .6s ease;');
     wrap.appendChild(stage); wrap.appendChild(cv); host.appendChild(wrap);
-    var m = { host: host, wrap: wrap, stage: stage, sky: sky, chairs: chairs, cv: cv, ctx: cv.getContext('2d'), occ: occImg, spLt: spLt, ready: false };
+    var m = { phone: phone, host: host, wrap: wrap, stage: stage, sky: sky, chairs: chairs, cv: cv, ctx: cv.getContext('2d'), occ: occImg, spLt: spLt, ready: false };
     m.layout = function () {
       var W = host.clientWidth, H = host.clientHeight; if (!W || !H) return;
       // Up to 16:10 this is cover-fit of the photo width; wider screens keep the 16:10 vertical framing
@@ -178,7 +178,7 @@
 
   function frame(m, t) {
     m.t0 = t;
-    var dx = 27 * Math.sin(2 * Math.PI * t / 233) + 10 * Math.sin(2 * Math.PI * t / 97 + 1.3);
+    var dx = 48 * Math.sin(2 * Math.PI * t / 233) + 18 * Math.sin(2 * Math.PI * t / 97 + 1.3);  // max 66px < PAD 72
     m.sky.style.transform = 'translate3d(' + dx.toFixed(3) + 'px,0,0)';
     var v = m.view, g = m.ctx; if (!v || !m.ready) return;   // sprites need decoded images
     var S = SCENE.S, a = v.dpr * v.s;
@@ -190,7 +190,7 @@
       var s = (L.s0 + c.off + 3.0 * t) % L.loop; if (s < 0) s += L.loop;
       c.sx = null; if (s > L.len) continue;                     // parked off-image
       var x = L.xOfS(s); if (x < x0 || x > x1) continue;
-      if (x > 800) continue; // only the left/forest stretch — never the mid-sky / verse
+      if (x > (m.phone ? 880 : 800)) continue; // left stretch only (phones: a bit higher up the cable so the chair shows); never mid-sky
       var y = L.y(x);
       var px = v.dpr * (v.ox + x * v.s) - sp.ax, py = v.dpr * (v.oy + y * v.s) - sp.ay;
       g.drawImage(sp.lv[Math.round(toneAt(L.tone, x) * sp.N)], px, py);
