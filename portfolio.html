@@ -3,6 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#F3F2EE">
+<meta name="theme-color" content="#F3F2EE" media="(prefers-color-scheme: dark)">
+<meta name="color-scheme" content="light">
 <title>Portfolio · Rothbard Capital</title>
 <meta name="description" content="The Rothbard Capital portfolio — early-stage companies whose founders wield foundational technology and knowledge to produce novel value for society.">
 <link rel="canonical" href="https://rothbardcapitalpartners.com/portfolio">
@@ -26,13 +29,30 @@
 </script>
 <style>.seo-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}</style>
 <script>
-  document.documentElement.classList.add(/\/(about|portfolio|lineage)(\.html)?\/?$/.test(location.pathname) ? 'rc-inner' : 'rc-cover');
+  window.rcChrome = function (inner) {
+    var root = document.documentElement;
+    root.classList.toggle('rc-inner', !!inner);
+    root.classList.toggle('rc-cover', !inner);
+    var color = inner ? '#F3F2EE' : '#1a1a1a';
+    var metas = document.querySelectorAll('meta[name="theme-color"]');
+    if (!metas.length) {
+      var m = document.createElement('meta');
+      m.setAttribute('name', 'theme-color');
+      m.setAttribute('content', color);
+      document.head.appendChild(m);
+    } else {
+      metas.forEach(function (m) { m.setAttribute('content', color); });
+    }
+    var cs = document.querySelector('meta[name="color-scheme"]');
+    if (cs) cs.setAttribute('content', inner ? 'light' : 'dark');
+  };
+  window.rcChrome(/\/(about|portfolio|lineage)(\.html)?\/?$/.test(location.pathname));
 </script>
 <style>
   html, body { margin: 0; }
-  html.rc-cover, html.rc-cover body { background: #1a1a1a; }
-  html.rc-inner, html.rc-inner body { background: #F3F2EE; }
-  html:not(.rc-cover):not(.rc-inner), html:not(.rc-cover):not(.rc-inner) body { background: #F3F2EE; }
+  html.rc-cover, html.rc-cover body, html.rc-cover #dc-root { background: #1a1a1a; color-scheme: dark; }
+  html.rc-inner, html.rc-inner body, html.rc-inner #dc-root { background: #F3F2EE; color-scheme: light; }
+  html:not(.rc-cover):not(.rc-inner), html:not(.rc-cover):not(.rc-inner) body { background: #F3F2EE; color-scheme: light; }
   html:not(.rc-ready) #dc-root { opacity: 0; }
   html.rc-ready #dc-root { opacity: 1; transition: opacity .4s ease; }
   .logo-img { opacity: 0; transition: opacity .35s ease; }
@@ -167,7 +187,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="">
   <link href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;1,6..72,300;1,6..72,400;1,6..72,500&amp;family=Poiret+One&amp;family=Figtree:wght@400;500;600&amp;display=swap" rel="stylesheet">
   <style>
-    html, body { margin: 0; padding: 0; background: #FFFFFF; }
+    html, body { margin: 0; padding: 0; }
     * { box-sizing: border-box; }
     a { color: #000000; text-decoration: none; }
     a:hover { color: #000000; }
@@ -189,8 +209,8 @@
       .cover-shell { min-height: 0; }
       .cover-header { padding: calc(14px + env(safe-area-inset-top, 0px)) 20px 10px; }
       .cover-nav { padding: 0 12px calc(16px + env(safe-area-inset-bottom, 0px)); }
-      .inner-pad { padding: calc(16px + env(safe-area-inset-top, 0px)) 20px 110px; }
-      .inner-nav { padding: 10px 12px calc(12px + env(safe-area-inset-bottom, 0px)); }
+      .inner-pad { padding: calc(16px + env(safe-area-inset-top, 0px)) 20px calc(120px + env(safe-area-inset-bottom, 0px)); }
+      .inner-nav { padding: 10px 12px calc(12px + env(safe-area-inset-bottom, 0px)); background: #F3F2EE !important; backdrop-filter: none; -webkit-backdrop-filter: none; }
       .about-section { padding-top: 36px; }
       .portfolio-section { padding-top: 48px; }
     }
@@ -329,8 +349,8 @@ const VERSES=[{"r": "Psalm 115:3", "t": "But our God is in the heavens: he hath 
 class Component extends DCLogic {
   shuffled(arr) { if (!this._order) { this._order = arr.map((_, i) => i); for (let i = this._order.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [this._order[i], this._order[j]] = [this._order[j], this._order[i]]; } } return this._order.map(i => arr[i]); }
   state = { page: (['about','portfolio','lineage'].find(k => location.pathname.replace(/\/+$/,'').replace(/\.html$/,'').endsWith('/'+k))) || 'cover', subscribed: false };
-  componentDidMount() { window.addEventListener('popstate', () => { const k = ['about','portfolio','lineage'].find(k => location.pathname.replace(/\/+$/,'').replace(/\.html$/,'').endsWith('/'+k)); this.setState({ page: k || 'cover' }); }); }
-  go(p) { return (e) => { e && e.preventDefault(); if (p === 'writing') { window.open('https://substack.com/@waltsmith/posts', '_blank', 'noopener'); return; } history.pushState(null, '', p === 'cover' ? '/' : '/' + p); this.setState({ page: p }); window.scrollTo(0, 0); }; }
+  componentDidMount() { window.addEventListener('popstate', () => { const k = ['about','portfolio','lineage'].find(k => location.pathname.replace(/\/+$/,'').replace(/\.html$/,'').endsWith('/'+k)); const page = k || 'cover'; if (window.rcChrome) window.rcChrome(page !== 'cover'); this.setState({ page }); }); }
+  go(p) { return (e) => { e && e.preventDefault(); if (p === 'writing') { window.open('https://substack.com/@waltsmith/posts', '_blank', 'noopener'); return; } history.pushState(null, '', p === 'cover' ? '/' : '/' + p); if (window.rcChrome) window.rcChrome(p !== 'cover'); this.setState({ page: p }); window.scrollTo(0, 0); }; }
   renderVals() {
     const p = this.state.page;
     const L = { about: 'About', portfolio: 'Portfolio', lineage: 'Lineage', writing: 'Writing' };

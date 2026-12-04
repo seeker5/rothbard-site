@@ -175,7 +175,16 @@ class Component extends DCLogic {
     const narrow = (this.state.vw || 1440) < 700; const mobile = true;
     // Mobile: size rows so all six generations fit between the tree top and the fixed bottom nav.
     const connPx = mobile ? 10 : 16;
-    const avail = (this.state.vh || 844) - 70 - 10 - (this.state.treeTop || 330) - 28;
+    let safeB = 0;
+    if (narrow) {
+      const d = document.createElement('div');
+      d.style.cssText = 'position:absolute;visibility:hidden;pointer-events:none;padding-bottom:env(safe-area-inset-bottom,0px)';
+      document.body.appendChild(d);
+      safeB = parseFloat(getComputedStyle(d).paddingBottom) || 0;
+      d.remove();
+    }
+    const navReserve = narrow ? (72 + safeB + 24) : 70;
+    const avail = (this.state.vh || 844) - navReserve - 10 - (this.state.treeTop || 330) - 28;
     const mRow = Math.max(34, Math.min(68, Math.floor((avail - 5*connPx) / 6)));
     const showPanel = false;
     const treeW = vw - 80 - 44 - (Math.min(320, Math.max(240, vw*0.24)) + 32);
@@ -212,7 +221,7 @@ class Component extends DCLogic {
       popOpen: mobile && open,
       closePop: (e) => { e && e.preventDefault && e.preventDefault(); this.setState({open:false}); },
       m: mobile ? {
-        on:true, wrapH:'auto', wrapOverflow:'visible', bodyFlex:'none', wrapMin:'0', bodyMt: narrow ? '28px' : '58px', wrapPad: narrow ? 'calc(16px + env(safe-area-inset-top, 0px)) 16px 10px' : '32px 40px 10px', introSize: narrow ? '15px' : 'clamp(16px,2vh,19px)', introLH:'1.4', treeOverflow:'hidden', treePadB:'0',
+        on:true, wrapH:'auto', wrapOverflow:'visible', bodyFlex:'none', wrapMin:'0', bodyMt: narrow ? '28px' : '58px', wrapPad: narrow ? 'calc(16px + env(safe-area-inset-top, 0px)) 16px calc(96px + env(safe-area-inset-bottom, 0px))' : '32px 40px 10px', introSize: narrow ? '15px' : 'clamp(16px,2vh,19px)', introLH:'1.4', treeOverflow:'hidden', treePadB:'0',
         rowH:rowH+'px', labelW:'0px', labelSize:'11px', labelPadT:'10px', personW:'20%', connH:connPx+'px', nameGap:'3px', asideDisplay:'none', popJustify: narrow ? 'flex-end' : 'center', popW: narrow ? '100%' : 'min(560px, 92vw)', popBorder: narrow ? '0' : '1px solid #D4D4D4'
       } : {
         on:false, wrapH:'calc(100vh - 70px)', wrapOverflow:'hidden', bodyFlex:'1', wrapMin:'calc(100svh - 70px)', bodyMt:'58px', wrapPad:'32px 40px clamp(16px,2.6vh,32px)', introSize:'clamp(17px,2.2vh,21px)', introLH:'1.45', treeOverflow:'auto', treePadB:'30vh',
