@@ -33,7 +33,7 @@
     var root = document.documentElement;
     root.classList.toggle('rc-inner', !!inner);
     root.classList.toggle('rc-cover', !inner);
-    var color = inner ? '#F3F2EE' : '#1a1a1a';
+    var color = inner ? '#F3F2EE' : '#2d4e83';
     var metas = document.querySelectorAll('meta[name="theme-color"]');
     if (!metas.length) {
       var m = document.createElement('meta');
@@ -50,7 +50,28 @@
 </script>
 <style>
   html, body { margin: 0; }
-  html.rc-cover, html.rc-cover body, html.rc-cover #dc-root { background: #1a1a1a; color-scheme: dark; }
+  /* Cover: sky/grass sampled from the plate edges, not grey #1a1a1a. Photo is the
+     html backdrop so iOS rubber-band / pull-down shows more of the image. */
+  html.rc-cover, html.rc-cover body, html.rc-cover #dc-root { background-color: #2d4e83; color-scheme: dark; }
+  html.rc-cover, html.rc-cover body {
+    height: 100%;
+    overflow: hidden;
+    overscroll-behavior: none;
+  }
+  html.rc-cover {
+    background-image: url('./assets/cover-anim/cover-alps-plate.jpg'), linear-gradient(#2d4e83, #4d4f2d);
+    background-size: cover, 100% 100%;
+    background-position: center 12%, 0 0;
+    background-repeat: no-repeat;
+    background-color: #2d4e83;
+  }
+  @media (max-width: 700px) {
+    html.rc-cover {
+      background-image: url('./assets/cover-anim/cover-alps-plate-tall.jpg'), linear-gradient(#2d4e83, #4d4f2d);
+      background-size: auto 140%, 100% 100%;
+      background-position: center 12%, 0 0;
+    }
+  }
   html.rc-inner, html.rc-inner body, html.rc-inner #dc-root { background: #F3F2EE; color-scheme: light; }
   html:not(.rc-cover):not(.rc-inner), html:not(.rc-cover):not(.rc-inner) body { background: #F3F2EE; color-scheme: light; }
   html:not(.rc-ready) #dc-root { opacity: 0; }
@@ -193,7 +214,11 @@
     a:hover { color: #000000; }
     /* Desktop layout (unchanged). Mobile tightens header/footer padding and uses
        svh + safe-area so 100vh / iOS chrome does not leave extra gaps or shift. */
-    .cover-shell { height: 100vh; min-height: 560px; }
+    .cover-shell { position: relative; height: 100vh; min-height: 560px; overflow: hidden; }
+    .cover-media, .cover-grade { position: absolute; inset: 0; pointer-events: none; }
+    .cover-plate, .cover-anim { position: absolute; inset: 0; overflow: hidden; }
+    .cover-plate { container-type: size; }
+    .cover-grade { background: linear-gradient(180deg, rgba(0,0,0,0.4) 0%, rgba(0,0,0,0.05) 30%, rgba(0,0,0,0.1) 65%, rgba(0,0,0,0.5) 100%); }
     .cover-header { padding: 32px 40px; }
     .cover-nav { padding: 0 clamp(8px, 3vw, 24px) 44px; }
     .inner-shell { min-height: 100vh; }
@@ -206,7 +231,24 @@
       .inner-shell { min-height: 100svh; }
     }
     @media (max-width: 700px) {
-      .cover-shell { min-height: 0; }
+      /* UI stays in the dynamic viewport; the photo fills 100lvh (behind Safari chrome)
+         and bleeds a little so any leftover bounce is still image, not grey. */
+      .cover-shell {
+        min-height: 0;
+        position: fixed;
+        top: 0; left: 0; right: 0;
+        width: 100%;
+        height: 100%;
+        height: 100dvh;
+        overflow: visible;
+      }
+      @supports (height: 100lvh) {
+        .cover-media, .cover-grade {
+          top: 0;
+          bottom: auto;
+          height: 100lvh;
+        }
+      }
       .cover-header { padding: calc(14px + env(safe-area-inset-top, 0px)) 20px 10px; }
       .cover-nav { padding: 0 12px calc(16px + env(safe-area-inset-bottom, 0px)); }
       .inner-pad { padding: calc(16px + env(safe-area-inset-top, 0px)) 20px calc(120px + env(safe-area-inset-bottom, 0px)); }
@@ -239,10 +281,12 @@
 </helmet>
 
 <sc-if value="{{ isCover }}" hint-placeholder-val="{{ true }}">
-  <div class="cover-shell" data-screen-label="Cover" style="position:relative; overflow:hidden; background:#1a1a1a; color:#FFFFFF; display:flex; flex-direction:column;">
-    <div style="position:absolute; inset:0; overflow:hidden; container-type:size;"><picture><source media="(max-width: 700px)" srcset="./assets/cover-anim/cover-alps-plate-tall.jpg"><img class="cover-still" src="{{ coverImg }}" alt="" width="2890" height="1876" decoding="async" fetchpriority="high"></picture></div>
-    <div data-cover-anim="1" style="position:absolute; inset:0; overflow:hidden; pointer-events:none;"></div>
-    <div style="position:absolute; inset:0; background:linear-gradient(180deg, rgba(0,0,0,0.4) 0%, rgba(0,0,0,0.05) 30%, rgba(0,0,0,0.1) 65%, rgba(0,0,0,0.5) 100%); pointer-events:none;"></div>
+  <div class="cover-shell" data-screen-label="Cover" style="color:#FFFFFF; display:flex; flex-direction:column;">
+    <div class="cover-media">
+      <div class="cover-plate"><picture><source media="(max-width: 700px)" srcset="./assets/cover-anim/cover-alps-plate-tall.jpg"><img class="cover-still" src="{{ coverImg }}" alt="" width="2890" height="1876" decoding="async" fetchpriority="high"></picture></div>
+      <div class="cover-anim" data-cover-anim="1"></div>
+    </div>
+    <div class="cover-grade"></div>
     <header class="cover-header" style="position:relative; display:flex; justify-content:center;">
       <div style="display:flex; flex-direction:column; align-items:center; gap:6px; text-align:center;">
         <span style="font-family:'Poiret One',serif; font-weight:400; font-size:clamp(36px, 4vw, 56px); line-height:1; letter-spacing:0.05em; display:block; text-align:center; margin:0;">Rothbard</span>

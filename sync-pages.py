@@ -82,7 +82,7 @@ def stamp(html: str, meta: dict, name: str = "index.html") -> str:
     # visually-hidden copy for crawlers
     html = re.sub(r"(<div class=\"seo-only\">\s*<h1>)[^<]*(</h1>\s*<p>)[^<]*(</p>)",
                   rf"\g<1>{h1}\2{desc}\3", html, count=1)
-    theme = "#1a1a1a" if name == "index.html" else "#F3F2EE"
+    theme = "#2d4e83" if name == "index.html" else "#F3F2EE"
     scheme = "dark" if name == "index.html" else "light"
     html = re.sub(
         r'(<meta name="theme-color" content=")[^"]*(")',
